@@ -153,17 +153,12 @@ export async function initDashboard() {
       }
     });
 
-    // 3. Render Notepads (Bottom Section)
-    const notesToDisplay = savedNotes.slice(0, 2);
-    while (notesToDisplay.length < 2) notesToDisplay.push("");
-
-    notesToDisplay.forEach((noteContent, index) => {
-      const notepad = createNotepadElement(index + 1, noteContent);
-      notepad.classList.add("card-tall");
-      notepad.style.animationDelay = `${animIndex * 50}ms`;
-      bottomSection.appendChild(notepad);
-      animIndex++;
-    });
+    // 3. Render single Notepad
+    const notepad = createNotepadElement(1, savedNotes[0] || "");
+    notepad.classList.add("card-tall");
+    notepad.style.animationDelay = `${animIndex * 50}ms`;
+    bottomSection.appendChild(notepad);
+    animIndex++;
 
     // 4. Render Calendar Widget
     const calendar = createCalendarElement();
@@ -171,28 +166,29 @@ export async function initDashboard() {
     bottomSection.appendChild(calendar);
     animIndex++;
 
-    setupNotepads(savedNotes);
-
-    // 5. Load and render widgets into hero bar (dynamic import — failure won't break the app)
+    // 5. Load and render widgets into bottom section (not hero)
     try {
       const { getAllWidgets } = await import('./widgets/registry.js');
       const widgetList = getAllWidgets();
       if (widgetList.length > 0) {
-        const heroContainer = document.querySelector('.hero-container');
-        const widgetBar = document.createElement('div');
-        widgetBar.className = 'widget-bar';
-        heroContainer.appendChild(widgetBar);
+        const widgetWrapper = document.createElement('div');
+        widgetWrapper.className = 'card-common card-tall widget-column';
+        widgetWrapper.style.animationDelay = `${animIndex * 50}ms`;
 
         widgetList.forEach(widget => {
           const el = widget.createElement();
-          el.classList.add('animate-rise');
-          widgetBar.appendChild(el);
+          widgetWrapper.appendChild(el);
           widget.load().then(() => widget.startAutoRefresh()).catch(() => {});
         });
+
+        bottomSection.appendChild(widgetWrapper);
+        animIndex++;
       }
     } catch (e) {
-      // Widget system unavailable — silently skip, core dashboard unaffected
+      // Widget system unavailable — silently skip
     }
+
+    setupNotepads(savedNotes);
 
     setTimeout(() => {
       const cards = document.querySelectorAll(".card-common");

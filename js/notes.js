@@ -13,7 +13,7 @@ export function createNotepadElement(id, content) {
   const list = document.createElement("div");
   list.className = "memo-list";
 
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 5; i++) {
     const line = document.createElement("div");
     line.className = "memo-item";
     line.contentEditable = true;
