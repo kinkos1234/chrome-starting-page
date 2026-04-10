@@ -16,6 +16,7 @@ export class Widget {
     this._intervalId = null;
     this._element = null;
     this._status = 'idle'; // idle | loading | loaded | error | offline
+    this._failCount = 0;
   }
 
   createElement() {
@@ -63,16 +64,19 @@ export class Widget {
     try {
       const data = await this._withTimeout(this.loadData(), this.timeout);
       this._status = 'loaded';
+      this._failCount = 0;
       status.dataset.status = 'online';
       body.innerHTML = '';
       this.renderContent(body, data);
     } catch (err) {
       if (err.message === 'timeout' || err.message === 'offline') {
         this._status = 'offline';
+        this._failCount++;
         status.dataset.status = 'offline';
         body.innerHTML = '<div class="widget-offline">Offline</div>';
       } else {
         this._status = 'error';
+        this._failCount++;
         status.dataset.status = 'error';
         body.innerHTML = '<div class="widget-error">Load failed</div>';
         console.error(`Widget [${this.id}] error:`, err);
@@ -81,14 +85,19 @@ export class Widget {
   }
 
   startAutoRefresh() {
-    if (this.refreshInterval > 0) {
-      this._intervalId = setInterval(() => this.load(), this.refreshInterval);
-    }
+    if (this.refreshInterval <= 0) return;
+    const scheduleNext = () => {
+      const backoff = Math.min(this.refreshInterval * Math.pow(2, this._failCount), 300000); // max 5min
+      this._intervalId = setTimeout(() => {
+        this.load().then(() => scheduleNext());
+      }, backoff);
+    };
+    scheduleNext();
   }
 
   destroy() {
     if (this._intervalId) {
-      clearInterval(this._intervalId);
+      clearTimeout(this._intervalId);
       this._intervalId = null;
     }
     if (this._element && this._element.parentNode) {

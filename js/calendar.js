@@ -26,6 +26,17 @@ export function createCalendarElement() {
   let currentYear = now.getFullYear();
   let currentMonth = now.getMonth();
 
+  // Single delegated click handler for calendar day cells — attached once, survives re-renders
+  cal.addEventListener("click", (e) => {
+    const cell = e.target.closest(".calendar-cell:not(.empty)");
+    if (!cell) return;
+    const padZero = (n) => n < 10 ? '0' + n : n;
+    const day = parseInt(cell.textContent, 10);
+    if (isNaN(day)) return;
+    const dateString = `${calendarDisplayYear}-${padZero(calendarDisplayMonth + 1)}-${padZero(day)}`;
+    openTodosModal(calendarDisplayYear, calendarDisplayMonth, day, cell, dateString);
+  });
+
   function renderCalendar(year, month) {
     cal.innerHTML = "";
     calendarDisplayYear = year;
@@ -149,8 +160,6 @@ export function createCalendarElement() {
       if (calendarDdays.some(d => d.date === dateString)) {
         dayEl.classList.add("has-dday");
       }
-
-      dayEl.addEventListener("click", () => openTodosModal(year, month, i, dayEl, dateString));
 
       grid.appendChild(dayEl);
     }

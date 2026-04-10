@@ -241,7 +241,9 @@ const server = http.createServer((req, res) => {
         } else {
             res.writeHead(200, {
                 'Content-Type': contentType,
-                'Cache-Control': 'no-cache, no-store, must-revalidate'
+                'Cache-Control': 'no-cache, no-store, must-revalidate',
+                'X-Content-Type-Options': 'nosniff',
+                'X-Frame-Options': 'DENY'
             });
             res.end(content, 'utf-8');
         }

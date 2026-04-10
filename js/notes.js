@@ -55,15 +55,34 @@ export function setupNotepads(notes) {
   });
 
   let timeout;
+  let saveInProgress = false;
+  let savePending = false;
+
+  const flushSave = () => {
+    saveInProgress = true;
+    const allNotes = Array.from(memos).map((m) => m.textContent);
+    fetch("/api/notes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ notes: allNotes }),
+    }).catch((e) => console.error("Save failed", e))
+      .finally(() => {
+        saveInProgress = false;
+        if (savePending) {
+          savePending = false;
+          flushSave();
+        }
+      });
+  };
+
   const saveNotes = () => {
     clearTimeout(timeout);
     timeout = setTimeout(() => {
-      const allNotes = Array.from(memos).map((m) => m.textContent);
-      fetch("/api/notes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notes: allNotes }),
-      }).catch((e) => console.error("Save failed", e));
+      if (saveInProgress) {
+        savePending = true;
+        return;
+      }
+      flushSave();
     }, 800);
   };
 
