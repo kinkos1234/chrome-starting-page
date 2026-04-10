@@ -4,7 +4,8 @@
 # This script automatically detects paths and configures the LaunchAgent.
 
 PROJECT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-PLIST_NAME="com.jhkim.office.plist"
+USERNAME=$(whoami)
+PLIST_NAME="com.${USERNAME}.starting-page.plist"
 PLIST_DEST="$HOME/Library/LaunchAgents/$PLIST_NAME"
 NODE_PATH=$(which node)
 
@@ -38,7 +39,7 @@ cat <<EOF > "$PLIST_NAME"
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.jhkim.office</string>
+    <string>com.${USERNAME}.starting-page</string>
     <key>ProgramArguments</key>
     <array>
         <string>$NODE_PATH</string>

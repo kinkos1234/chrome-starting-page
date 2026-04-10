@@ -119,22 +119,8 @@ export async function initDashboard() {
     let bottomCategories = layout.bottom || [];
 
     if (topCategories.length === 0 && bottomCategories.length === 0) {
-      const defaultTop = [
-        "일반",
-        "회사",
-        "자동차 자료 조사",
-        "취미",
-        "디자인",
-        "AI",
-      ];
-      const defaultBottom = ["부트캠프"];
-      topCategories = defaultTop.filter((c) => allCategories.includes(c));
-      bottomCategories = defaultBottom.filter((c) => allCategories.includes(c));
-
-      const remain = allCategories.filter(
-        (c) => !topCategories.includes(c) && !bottomCategories.includes(c),
-      );
-      topCategories.push(...remain);
+      // No layout saved — put all categories in the top section in their natural order
+      topCategories = allCategories;
     }
 
     // 1. Render Top Section (3 Cols)

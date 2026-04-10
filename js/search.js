@@ -1,6 +1,15 @@
 // search.js — Multi-engine search bar module (Google → Naver → YouTube → Brain)
+// Brain engine is skipped in the cycle when Comad APIs are not available.
 
 let currentEngine = "google";
+let brainAvailable = false;
+
+// Probe Comad availability once at module init — no retry on failure
+fetch('/api/comad/brain/stats').then(r => {
+  if (r.ok) return r.json();
+}).then(d => {
+  if (d && d.status !== 'offline') brainAvailable = true;
+}).catch(() => {});
 
 export function getCurrentEngine() {
   return currentEngine;
@@ -21,9 +30,16 @@ export function initSearch() {
       searchIcon.src = "https://www.youtube.com/favicon.ico";
       searchInput.placeholder = "YouTube Search...";
     } else if (currentEngine === "youtube") {
-      currentEngine = "brain";
-      searchIcon.src = "https://www.google.com/s2/favicons?sz=64&domain=neo4j.com";
-      searchInput.placeholder = "Brain Search...";
+      if (brainAvailable) {
+        currentEngine = "brain";
+        searchIcon.src = "https://www.google.com/s2/favicons?sz=64&domain=neo4j.com";
+        searchInput.placeholder = "Brain Search...";
+      } else {
+        // Brain unavailable — wrap back to Google
+        currentEngine = "google";
+        searchIcon.src = "https://www.google.com/favicon.ico";
+        searchInput.placeholder = "Google Search...";
+      }
     } else {
       currentEngine = "google";
       searchIcon.src = "https://www.google.com/favicon.ico";

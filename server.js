@@ -3,6 +3,14 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = 1111;
+
+// Optional Comad plugin — loads if plugins/comad.js exists, skips silently if not
+let registerComadRoutes = null;
+try {
+    ({ registerComadRoutes } = require('./plugins/comad.js'));
+} catch (e) {
+    // Comad plugin not present — core features unaffected
+}
 const MAX_BODY_SIZE = 1 * 1024 * 1024; // 1MB
 
 const MIME_TYPES = {
@@ -202,167 +210,8 @@ const server = http.createServer((req, res) => {
         }
     }
 
-    // API: Comad Brain Stats (Neo4j proxy)
-    if (req.url === '/api/comad/brain/stats' && req.method === 'GET') {
-        const net = require('net');
-        const NEO4J_BOLT_PORT = 7688;
-        const NEO4J_HTTP_PORT = 7475; // Neo4j HTTP API
-
-        // Use Neo4j HTTP API for stats
-        const http2 = require('http');
-        const statsReq = http2.request({
-            hostname: '127.0.0.1',
-            port: NEO4J_HTTP_PORT,
-            path: '/db/neo4j/tx/commit',
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': 'Basic ' + Buffer.from('neo4j:knowledge2026').toString('base64')
-            },
-            timeout: 2000
-        }, (statsRes) => {
-            let body = '';
-            statsRes.on('data', chunk => body += chunk);
-            statsRes.on('end', () => {
-                try {
-                    const result = JSON.parse(body);
-                    const row = result.results?.[0]?.data?.[0]?.row || [];
-                    const recentResult = result.results?.[1]?.data || [];
-                    const recent = recentResult.map(d => d.row?.[0]).filter(Boolean);
-                    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
-                    res.end(JSON.stringify({
-                        nodes: row[0] || 0,
-                        relationships: row[1] || 0,
-                        recent: recent
-                    }));
-                } catch (e) {
-                    res.writeHead(200, { 'Content-Type': 'application/json' });
-                    res.end(JSON.stringify({ status: 'offline' }));
-                }
-            });
-        });
-        statsReq.on('error', () => {
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ status: 'offline' }));
-        });
-        statsReq.on('timeout', () => {
-            statsReq.destroy();
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ status: 'offline' }));
-        });
-        statsReq.write(JSON.stringify({
-            statements: [
-                { statement: "MATCH (n) WITH count(n) AS nodes MATCH ()-[r]->() RETURN nodes, count(r)" },
-                { statement: "MATCH (n) WHERE n.name IS NOT NULL RETURN n.name ORDER BY n.created_at DESC LIMIT 5" }
-            ]
-        }));
-        statsReq.end();
-        return;
-    }
-
-    // API: Comad Brain Search
-    if (req.url?.startsWith('/api/comad/brain/search') && req.method === 'GET') {
-        const urlObj = new URL(req.url, 'http://localhost');
-        const query = urlObj.searchParams.get('q') || '';
-        if (!query) {
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ results: [] }));
-            return;
-        }
-
-        const http2 = require('http');
-        const searchReq = http2.request({
-            hostname: '127.0.0.1',
-            port: 7475,
-            path: '/db/neo4j/tx/commit',
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': 'Basic ' + Buffer.from('neo4j:knowledge2026').toString('base64')
-            },
-            timeout: 2000
-        }, (searchRes) => {
-            let body = '';
-            searchRes.on('data', chunk => body += chunk);
-            searchRes.on('end', () => {
-                try {
-                    const result = JSON.parse(body);
-                    const data = result.results?.[0]?.data || [];
-                    const results = data.map(d => ({
-                        name: d.row?.[0],
-                        type: d.row?.[1],
-                        url: d.row?.[2] || null
-                    }));
-                    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
-                    res.end(JSON.stringify({ results }));
-                } catch (e) {
-                    res.writeHead(200, { 'Content-Type': 'application/json' });
-                    res.end(JSON.stringify({ status: 'offline' }));
-                }
-            });
-        });
-        searchReq.on('error', () => {
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ status: 'offline' }));
-        });
-        searchReq.on('timeout', () => {
-            searchReq.destroy();
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ status: 'offline' }));
-        });
-        const safeQuery = query.replace(/['"\\]/g, '');
-        searchReq.write(JSON.stringify({
-            statements: [{
-                statement: `MATCH (n) WHERE n.name IS NOT NULL AND toLower(n.name) CONTAINS toLower($q) RETURN n.name, labels(n)[0], n.url LIMIT 10`,
-                parameters: { q: safeQuery }
-            }]
-        }));
-        searchReq.end();
-        return;
-    }
-
-    // API: Comad Ear Digest
-    if (req.url === '/api/comad/ear/digest' && req.method === 'GET') {
-        const digestDir = path.join(__dirname, '..', 'comad-world', 'ear', 'digests');
-        fs.readdir(digestDir, (err, files) => {
-            if (err) {
-                res.writeHead(200, { 'Content-Type': 'application/json' });
-                res.end(JSON.stringify({ status: 'offline' }));
-                return;
-            }
-            const htmlFiles = files.filter(f => f.endsWith('.html')).sort().reverse();
-            if (htmlFiles.length === 0) {
-                res.writeHead(200, { 'Content-Type': 'application/json' });
-                res.end(JSON.stringify({ items: [], date: 'No digests' }));
-                return;
-            }
-            const latest = htmlFiles[0];
-            const dateMatch = latest.match(/(\d{4}-\d{2}-\d{2})/);
-            const date = dateMatch ? dateMatch[1] : latest;
-
-            fs.readFile(path.join(digestDir, latest), 'utf8', (err2, html) => {
-                if (err2) {
-                    res.writeHead(200, { 'Content-Type': 'application/json' });
-                    res.end(JSON.stringify({ status: 'offline' }));
-                    return;
-                }
-                // Extract titles from digest HTML (look for h3/h2/a tags)
-                const items = [];
-                const titleRegex = /<(?:h[23]|a[^>]*href="([^"]*)"[^>]*)>([^<]+)<\//g;
-                let match;
-                while ((match = titleRegex.exec(html)) !== null && items.length < 5) {
-                    const title = match[2].trim();
-                    const url = match[1] || '#';
-                    if (title.length > 5 && !title.includes('Digest') && !title.includes('digest')) {
-                        items.push({ title, url });
-                    }
-                }
-                res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
-                res.end(JSON.stringify({ items, date }));
-            });
-        });
-        return;
-    }
+    // Comad plugin routes (brain stats/search, ear digest) — no-op if plugin absent
+    if (registerComadRoutes && registerComadRoutes(req, res)) return;
 
     // Static File Serving
     let filePath = path.join(__dirname, req.url);

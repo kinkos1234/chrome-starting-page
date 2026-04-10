@@ -6,17 +6,20 @@ import { initDashboard } from './dashboard.js';
 import { initSettings, closeSettings } from './settings.js';
 import { initCalendarModals } from './calendar.js';
 
-// Register comad widgets via dynamic import (failure-safe)
+// Register comad widgets only when the Comad APIs are available
 async function initWidgets() {
   try {
+    // Probe whether the Comad plugin is loaded on the server
+    const probe = await fetch('/api/comad/brain/stats');
+    if (!probe.ok) return;
+
     const { registerWidget } = await import('./widgets/registry.js');
     const { createBrainWidget } = await import('./widgets/brain-status.js');
     const { createEarWidget } = await import('./widgets/ear-digest.js');
-
     registerWidget(createBrainWidget());
     registerWidget(createEarWidget());
   } catch (e) {
-    console.warn('Widget system unavailable:', e);
+    // Comad not available — skip widgets silently
   }
 }
 
