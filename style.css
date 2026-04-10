@@ -1167,6 +1167,30 @@ body::-webkit-scrollbar {
   font-size: 0.8rem;
 }
 
+/* Icon Fallback (when favicon unavailable) */
+.icon-fallback {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)) !important;
+  backdrop-filter: blur(4px);
+}
+
+.icon-fallback-letter {
+  font-weight: 600;
+  font-size: 1.1rem;
+  opacity: 0.7;
+  color: white;
+  text-transform: uppercase;
+}
+
+/* Settings button subtle pulse on load */
+@keyframes settings-hint {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.08); }
+}
+
+.settings-btn {
+  animation: settings-hint 3s ease 2s 3;
+}
+
 /* ── Responsive Breakpoints ────────────────────────────────────────────── */
 
 @media (max-width: 1024px) {

@@ -100,7 +100,9 @@ export function setupNotepads(notes) {
 }
 
 export function setupGlassBox(container, name) {
-  container.style.background = "rgba(255, 255, 255, 0.1)";
-  container.style.backdropFilter = "blur(4px)";
-  container.innerHTML = `<span style="font-weight: 600; font-size: 1.2rem; opacity: 0.8; color: white;">${name.charAt(0)}</span>`;
+  container.className += ' icon-fallback';
+  const span = document.createElement('span');
+  span.className = 'icon-fallback-letter';
+  span.textContent = name.charAt(0).toUpperCase();
+  container.appendChild(span);
 }

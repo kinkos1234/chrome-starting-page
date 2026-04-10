@@ -1,6 +1,7 @@
 // settings.js — Settings modal CRUD module
 
 import { getBookmarkData, initDashboard } from './dashboard.js';
+import { tzOptions } from './timezones.js';
 
 function openSettings() {
   const data = getBookmarkData();
@@ -90,9 +91,7 @@ function createCategoryBlock(categoryName, items, section, isVisible, maxLimit) 
   viewBtn.className = "settings-delete-btn visibility-btn";
   viewBtn.dataset.visible = isVisible ? "true" : "false";
   viewBtn.innerHTML = isVisible ? eyeOpenSVG : eyeClosedSVG;
-  viewBtn.title = isVisible
-    ? "보임 (클릭하여 숨기기)"
-    : "숨김 (클릭하여 보이기)";
+  viewBtn.title = isVisible ? "Visible (click to hide)" : "Hidden (click to show)";
   viewBtn.style.background = isVisible
     ? "rgba(100, 200, 100, 0.15)"
     : "rgba(200, 100, 100, 0.15)";
@@ -108,9 +107,7 @@ function createCategoryBlock(categoryName, items, section, isVisible, maxLimit) 
     const nowVisible = !currentlyVisible;
     viewBtn.dataset.visible = nowVisible ? "true" : "false";
     viewBtn.innerHTML = nowVisible ? eyeOpenSVG : eyeClosedSVG;
-    viewBtn.title = nowVisible
-      ? "보임 (클릭하여 숨기기)"
-      : "숨김 (클릭하여 보이기)";
+    viewBtn.title = nowVisible ? "Visible (click to hide)" : "Hidden (click to show)";
     viewBtn.style.background = nowVisible
       ? "rgba(100, 200, 100, 0.15)"
       : "rgba(200, 100, 100, 0.15)";
@@ -145,7 +142,7 @@ function createCategoryBlock(categoryName, items, section, isVisible, maxLimit) 
       ".settings-bookmark-row",
     ).length;
     if (currentCnt >= maxLimit) {
-      alert(`이 카테고리는 최대 ${maxLimit}개 까지만 등록 가능합니다.`);
+      alert(`This category allows up to ${maxLimit} bookmarks.`);
       return;
     }
     const row = createBookmarkRow("", "", "");
@@ -157,70 +154,7 @@ function createCategoryBlock(categoryName, items, section, isVisible, maxLimit) 
   return block;
 }
 
-// Timezone options for clock settings
-const tzOptions = [
-  // Asia
-  { label: "Seoul (Asia/Seoul)", value: "Asia/Seoul", keywords: ["seoul", "서울", "kr", "한국", "대한민국"] },
-  { label: "Tokyo (Asia/Tokyo)", value: "Asia/Tokyo", keywords: ["tokyo", "도쿄", "동경", "jp", "일본"] },
-  { label: "Beijing (Asia/Shanghai)", value: "Asia/Shanghai", keywords: ["beijing", "베이징", "shanghai", "상하이", "cn", "중국"] },
-  { label: "Hong Kong (Asia/Hong_Kong)", value: "Asia/Hong_Kong", keywords: ["hong kong", "홍콩", "hk"] },
-  { label: "Taipei (Asia/Taipei)", value: "Asia/Taipei", keywords: ["taipei", "타이베이", "대만", "taiwan", "tw"] },
-  { label: "Bangkok (Asia/Bangkok)", value: "Asia/Bangkok", keywords: ["bangkok", "방콕", "th", "태국"] },
-  { label: "Singapore (Asia/Singapore)", value: "Asia/Singapore", keywords: ["singapore", "싱가폴", "싱가포르", "sg"] },
-  { label: "Kuala Lumpur (Asia/Kuala_Lumpur)", value: "Asia/Kuala_Lumpur", keywords: ["kuala lumpur", "쿠알라룸푸르", "말레이시아", "my"] },
-  { label: "Jakarta (Asia/Jakarta)", value: "Asia/Jakarta", keywords: ["jakarta", "자카르타", "인도네시아", "id"] },
-  { label: "Manila (Asia/Manila)", value: "Asia/Manila", keywords: ["manila", "마닐라", "필리핀", "ph"] },
-  { label: "Ho Chi Minh (Asia/Ho_Chi_Minh)", value: "Asia/Ho_Chi_Minh", keywords: ["ho chi minh", "호치민", "베트남", "vn", "hanoi", "하노이"] },
-  { label: "New Delhi (Asia/Kolkata)", value: "Asia/Kolkata", keywords: ["chennai", "new delhi", "delhi", "첸나이", "뉴델리", "인도", "in", "mumbai", "뭄바이"] },
-  { label: "Dubai (Asia/Dubai)", value: "Asia/Dubai", keywords: ["dubai", "두바이", "ae", "아랍에미리트", "uae", "abudhabi", "아부다비"] },
-  { label: "Riyadh (Asia/Riyadh)", value: "Asia/Riyadh", keywords: ["riyadh", "리야드", "사우디", "sa"] },
-  { label: "Tehran (Asia/Tehran)", value: "Asia/Tehran", keywords: ["tehran", "테헤란", "이란", "ir"] },
-  { label: "Istanbul (Europe/Istanbul)", value: "Europe/Istanbul", keywords: ["istanbul", "이스탄불", "터키", "튀르키예", "tr"] },
-  { label: "Jerusalem (Asia/Jerusalem)", value: "Asia/Jerusalem", keywords: ["jerusalem", "예루살렘", "이스라엘", "il"] },
-  // Europe
-  { label: "London (Europe/London)", value: "Europe/London", keywords: ["london", "런던", "uk", "gb", "영국"] },
-  { label: "Paris/Berlin (Europe/Berlin)", value: "Europe/Berlin", keywords: ["paris", "berlin", "파리", "베를린", "독일", "프랑스", "de", "fr", "amsterdam", "암스테르담", "네덜란드", "nl"] },
-  { label: "Rome (Europe/Rome)", value: "Europe/Rome", keywords: ["rome", "로마", "이탈리아", "italy", "it"] },
-  { label: "Madrid (Europe/Madrid)", value: "Europe/Madrid", keywords: ["madrid", "마드리드", "스페인", "spain", "es"] },
-  { label: "Zurich (Europe/Zurich)", value: "Europe/Zurich", keywords: ["zurich", "취리히", "스위스", "swiss", "ch"] },
-  { label: "Vienna (Europe/Vienna)", value: "Europe/Vienna", keywords: ["vienna", "비엔나", "빈", "오스트리아", "at"] },
-  { label: "Stockholm (Europe/Stockholm)", value: "Europe/Stockholm", keywords: ["stockholm", "스톡홀름", "스웨덴", "se"] },
-  { label: "Oslo (Europe/Oslo)", value: "Europe/Oslo", keywords: ["oslo", "오슬로", "노르웨이", "no"] },
-  { label: "Copenhagen (Europe/Copenhagen)", value: "Europe/Copenhagen", keywords: ["copenhagen", "코펜하겐", "덴마크", "dk"] },
-  { label: "Helsinki (Europe/Helsinki)", value: "Europe/Helsinki", keywords: ["helsinki", "헬싱키", "핀란드", "fi"] },
-  { label: "Athens (Europe/Athens)", value: "Europe/Athens", keywords: ["athens", "아테네", "그리스", "gr"] },
-  { label: "Moscow (Europe/Moscow)", value: "Europe/Moscow", keywords: ["moscow", "모스크바", "ru", "러시아"] },
-  { label: "Kyiv (Europe/Kyiv)", value: "Europe/Kyiv", keywords: ["kyiv", "키이우", "우크라이나", "ua"] },
-  // Americas
-  { label: "New York (America/New_York)", value: "America/New_York", keywords: ["new york", "뉴욕", "ny", "us", "미국", "washington", "워싱턴", "est"] },
-  { label: "Detroit (America/Detroit)", value: "America/Detroit", keywords: ["detroit", "디트로이트"] },
-  { label: "Chicago (America/Chicago)", value: "America/Chicago", keywords: ["chicago", "시카고", "dallas", "달라스", "텍사스", "cst"] },
-  { label: "Denver (America/Denver)", value: "America/Denver", keywords: ["denver", "덴버", "mst"] },
-  { label: "Los Angeles (America/Los_Angeles)", value: "America/Los_Angeles", keywords: ["los angeles", "la", "로스앤젤레스", "엘에이", "san francisco", "샌프란시스코", "seattle", "시애틀", "pst"] },
-  { label: "Toronto (America/Toronto)", value: "America/Toronto", keywords: ["toronto", "토론토", "캐나다", "canada", "ca", "montreal", "몬트리올"] },
-  { label: "Vancouver (America/Vancouver)", value: "America/Vancouver", keywords: ["vancouver", "밴쿠버"] },
-  { label: "Mexico City (America/Mexico_City)", value: "America/Mexico_City", keywords: ["mexico city", "멕시코시티", "멕시코", "mx"] },
-  { label: "Sao Paulo (America/Sao_Paulo)", value: "America/Sao_Paulo", keywords: ["sao paulo", "상파울루", "brazil", "br", "브라질", "rio"] },
-  { label: "Buenos Aires (America/Argentina/Buenos_Aires)", value: "America/Argentina/Buenos_Aires", keywords: ["buenos aires", "부에노스아이레스", "아르헨티나", "ar"] },
-  { label: "Santiago (America/Santiago)", value: "America/Santiago", keywords: ["santiago", "산티아고", "칠레", "cl"] },
-  { label: "Bogota (America/Bogota)", value: "America/Bogota", keywords: ["bogota", "보고타", "콜롬비아", "co"] },
-  { label: "Lima (America/Lima)", value: "America/Lima", keywords: ["lima", "리마", "페루", "pe"] },
-  // Oceania
-  { label: "Sydney (Australia/Sydney)", value: "Australia/Sydney", keywords: ["sydney", "시드니", "호주", "au", "melbourne", "멜버른", "캔버라"] },
-  { label: "Brisbane (Australia/Brisbane)", value: "Australia/Brisbane", keywords: ["brisbane", "브리즈번"] },
-  { label: "Adelaide (Australia/Adelaide)", value: "Australia/Adelaide", keywords: ["adelaide", "애들레이드"] },
-  { label: "Perth (Australia/Perth)", value: "Australia/Perth", keywords: ["perth", "퍼스"] },
-  { label: "Auckland (Pacific/Auckland)", value: "Pacific/Auckland", keywords: ["auckland", "오클랜드", "nz", "뉴질랜드", "wellington", "웰링턴"] },
-  { label: "Honolulu (Pacific/Honolulu)", value: "Pacific/Honolulu", keywords: ["honolulu", "호놀룰루", "하와이", "hawaii"] },
-  // Africa
-  { label: "Cairo (Africa/Cairo)", value: "Africa/Cairo", keywords: ["cairo", "카이로", "이집트", "eg"] },
-  { label: "Johannesburg (Africa/Johannesburg)", value: "Africa/Johannesburg", keywords: ["johannesburg", "요하네스버그", "남아공", "za", "cape town", "케이프타운"] },
-  { label: "Nairobi (Africa/Nairobi)", value: "Africa/Nairobi", keywords: ["nairobi", "나이로비", "케냐", "ke"] },
-  { label: "Lagos (Africa/Lagos)", value: "Africa/Lagos", keywords: ["lagos", "라고스", "나이지리아", "ng"] },
-  { label: "Casablanca (Africa/Casablanca)", value: "Africa/Casablanca", keywords: ["casablanca", "카사블랑카", "모로코", "ma"] },
-  // UTC
-  { label: "UTC", value: "UTC", keywords: ["utc", "gmt", "협정세계시", "그리니치"] },
-];
+// Timezone data imported from separate module
 
 function createClockSettingsBlock(clocks) {
   const maxLimit = 8;
@@ -244,7 +178,7 @@ function createClockSettingsBlock(clocks) {
     if (
       clockList.querySelectorAll(".settings-bookmark-row").length >= maxLimit
     ) {
-      alert(`세계 시간은 최대 ${maxLimit}개까지만 등록 가능합니다.`);
+      alert(`Up to ${maxLimit} clocks allowed.`);
       return;
     }
     clockList.appendChild(createClockRow("", ""));
@@ -266,8 +200,7 @@ function createClockRow(name, zone) {
 
   const zoneSelect = document.createElement("select");
   zoneSelect.className = "settings-select settings-clock-zone";
-  zoneSelect.title =
-    "타임존을 직접 선택하거나 도시 이름을 입력하면 자동 선택됩니다.";
+  zoneSelect.title = "Select a timezone or type a city name to auto-match.";
 
   let found = false;
   tzOptions.forEach((opt) => {
