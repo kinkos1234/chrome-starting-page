@@ -24,23 +24,7 @@ function renderSettingsForm(data) {
     (!layout.top || layout.top.length === 0) &&
     (!layout.bottom || layout.bottom.length === 0)
   ) {
-    const defaultTop = [
-      "일반",
-      "회사",
-      "자동차 자료 조사",
-      "취미",
-      "디자인",
-      "AI",
-    ];
-    const defaultBottom = ["부트캠프"];
-    layout = {
-      top: defaultTop.filter((c) => allCategories.includes(c)),
-      bottom: defaultBottom.filter((c) => allCategories.includes(c)),
-    };
-    const remain = allCategories.filter(
-      (c) => !layout.top.includes(c) && !layout.bottom.includes(c),
-    );
-    layout.top.push(...remain);
+    layout = { top: allCategories, bottom: [] };
   }
 
   const visibilityInfo = data._visibility || {};
