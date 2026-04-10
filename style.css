@@ -275,7 +275,8 @@ body::-webkit-scrollbar { width: 0; background: transparent; }
   display: flex;
   flex-direction: column;
   position: relative;
-  overflow: visible;
+  overflow: hidden;
+  min-width: 0;
 }
 
 .card-common:hover {
