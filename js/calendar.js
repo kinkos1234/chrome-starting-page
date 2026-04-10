@@ -1,0 +1,411 @@
+// calendar.js — Calendar + Todos + D-day module
+
+let calendarTodos = {};
+let calendarDdays = [];
+let calendarRenderFn = null;
+let calendarDisplayYear, calendarDisplayMonth;
+
+// Global modal state
+let currentTodoDateStr = "";
+let currentTodoDayEl = null;
+
+export function getCalendarState() {
+  return { calendarTodos, calendarDdays };
+}
+
+export function setCalendarData(todos, ddays) {
+  if (todos) calendarTodos = todos;
+  if (ddays) calendarDdays = ddays;
+}
+
+export function createCalendarElement() {
+  const cal = document.createElement("div");
+  cal.className = "card-common calendar-card card-tall";
+
+  const now = new Date();
+  let currentYear = now.getFullYear();
+  let currentMonth = now.getMonth();
+
+  function renderCalendar(year, month) {
+    cal.innerHTML = "";
+    calendarDisplayYear = year;
+    calendarDisplayMonth = month;
+
+    const title = document.createElement("div");
+    title.className = "card-title";
+    title.style.display = "flex";
+    title.style.justifyContent = "space-between";
+    title.style.alignItems = "baseline";
+
+    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+    const navDiv = document.createElement("div");
+    navDiv.style.display = "flex";
+    navDiv.style.alignItems = "center";
+    navDiv.style.gap = "8px";
+    navDiv.style.cursor = "pointer";
+
+    navDiv.innerHTML = `
+      <span class="cal-nav" id="cal-prev" style="opacity:0.6; padding: 0 4px;">&lt;</span>
+      <span>${monthNames[month]}</span>
+      <span class="cal-nav" id="cal-next" style="opacity:0.6; padding: 0 4px;">&gt;</span>
+    `;
+
+    navDiv.querySelector("#cal-prev").addEventListener("click", (e) => {
+      e.stopPropagation();
+      let m = month - 1;
+      let y = year;
+      if (m < 0) { m = 11; y--; }
+      renderCalendar(y, m);
+    });
+
+    navDiv.querySelector("#cal-next").addEventListener("click", (e) => {
+      e.stopPropagation();
+      let m = month + 1;
+      let y = year;
+      if (m > 11) { m = 0; y++; }
+      renderCalendar(y, m);
+    });
+
+    title.appendChild(navDiv);
+
+    const rightGroup = document.createElement("div");
+    rightGroup.style.display = "flex";
+    rightGroup.style.alignItems = "center";
+    rightGroup.style.gap = "8px";
+
+    if (year !== now.getFullYear() || month !== now.getMonth()) {
+      const todayBtn = document.createElement("span");
+      todayBtn.textContent = "Today";
+      todayBtn.style.cssText = "font-size:0.7rem; opacity:0.6; cursor:pointer; padding:2px 8px; border:1px solid rgba(255,255,255,0.15); border-radius:4px;";
+      todayBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        renderCalendar(now.getFullYear(), now.getMonth());
+      });
+      rightGroup.appendChild(todayBtn);
+    }
+
+    const addDdayBtn = document.createElement("span");
+    addDdayBtn.textContent = "+";
+    addDdayBtn.style.cssText = "font-size:0.8rem; opacity:0.6; cursor:pointer; padding:1px 6px; border:1px solid rgba(255,255,255,0.15); border-radius:4px; line-height:1;";
+    addDdayBtn.title = "D-day 관리";
+    addDdayBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openDdayModal();
+    });
+    rightGroup.appendChild(addDdayBtn);
+
+    const yearSpan = document.createElement("span");
+    yearSpan.style.fontSize = "0.8rem";
+    yearSpan.style.fontWeight = "400";
+    yearSpan.style.opacity = "0.6";
+    yearSpan.textContent = year;
+    rightGroup.appendChild(yearSpan);
+
+    title.appendChild(rightGroup);
+
+    cal.appendChild(title);
+
+    const grid = document.createElement("div");
+    grid.className = "calendar-grid";
+
+    const days = ["S", "M", "T", "W", "T", "F", "S"];
+    days.forEach(d => {
+      const dayEl = document.createElement("div");
+      dayEl.className = "calendar-day-header";
+      dayEl.textContent = d;
+      grid.appendChild(dayEl);
+    });
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    for (let i = 0; i < firstDay; i++) {
+      const emptyEl = document.createElement("div");
+      emptyEl.className = "calendar-cell empty";
+      grid.appendChild(emptyEl);
+    }
+
+    const padZero = (n) => n < 10 ? '0' + n : n;
+
+    for (let i = 1; i <= daysInMonth; i++) {
+      const dayEl = document.createElement("div");
+      dayEl.className = "calendar-cell";
+      dayEl.textContent = i;
+
+      if (year === now.getFullYear() && month === now.getMonth() && i === now.getDate()) {
+        dayEl.classList.add("today");
+      }
+
+      const dateString = `${year}-${padZero(month + 1)}-${padZero(i)}`;
+
+      if (calendarTodos[dateString]) {
+         const hasTodoItems = calendarTodos[dateString].some(t => t.text.trim() !== "" || t.checked);
+         if (hasTodoItems) {
+             dayEl.classList.add("has-todo");
+         }
+      }
+
+      if (calendarDdays.some(d => d.date === dateString)) {
+        dayEl.classList.add("has-dday");
+      }
+
+      dayEl.addEventListener("click", () => openTodosModal(year, month, i, dayEl, dateString));
+
+      grid.appendChild(dayEl);
+    }
+
+    cal.appendChild(grid);
+
+    // D-day list below calendar
+    if (calendarDdays.length > 0) {
+      const ddaySection = document.createElement("div");
+      ddaySection.className = "dday-list";
+
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const sorted = [...calendarDdays]
+        .map(d => ({ ...d, _date: new Date(d.date + "T00:00:00") }))
+        .sort((a, b) => a._date - b._date);
+
+      sorted.forEach(dd => {
+        const diff = Math.round((dd._date - today) / (1000 * 60 * 60 * 24));
+        const countText = diff > 0 ? `D-${diff}` : diff === 0 ? "D-Day" : `D+${Math.abs(diff)}`;
+
+        const item = document.createElement("div");
+        item.className = "dday-item" + (diff < 0 ? " dday-past" : diff === 0 ? " dday-today" : "");
+
+        const count = document.createElement("span");
+        count.className = "dday-count";
+        count.textContent = countText;
+
+        const label = document.createElement("span");
+        label.className = "dday-label";
+        label.textContent = dd.label;
+
+        const dateText = document.createElement("span");
+        dateText.className = "dday-date-text";
+        dateText.textContent = `${dd._date.getMonth() + 1}.${String(dd._date.getDate()).padStart(2, '0')}`;
+
+        item.appendChild(count);
+        item.appendChild(label);
+        item.appendChild(dateText);
+        ddaySection.appendChild(item);
+      });
+
+      cal.appendChild(ddaySection);
+    }
+  }
+
+  renderCalendar(currentYear, currentMonth);
+  calendarRenderFn = renderCalendar;
+  return cal;
+}
+
+function openTodosModal(year, month, day, dayEl, dateString) {
+  currentTodoDateStr = dateString;
+  currentTodoDayEl = dayEl;
+
+  const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const title = document.getElementById("todos-date-title");
+  title.textContent = `${monthNames[month]} ${day}, ${year} Tasks`;
+
+  const body = document.getElementById("todos-body");
+  body.innerHTML = "";
+
+  const savedTodos = calendarTodos[dateString] || [];
+  for (let i = 0; i < 5; i++) {
+    const itemData = savedTodos[i] || { text: "", checked: false };
+
+    const row = document.createElement("div");
+    row.className = "todo-row";
+
+    const chk = document.createElement("input");
+    chk.type = "checkbox";
+    chk.className = "todo-checkbox";
+    chk.checked = itemData.checked;
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "todo-input";
+    input.placeholder = "New task...";
+    input.value = itemData.text;
+    if (chk.checked) input.disabled = true;
+
+    chk.addEventListener("change", () => {
+       input.disabled = chk.checked;
+    });
+
+    row.appendChild(chk);
+    row.appendChild(input);
+    body.appendChild(row);
+  }
+
+  document.getElementById("todos-overlay").classList.remove("hidden");
+}
+
+function openDdayModal() {
+  const body = document.getElementById("dday-body");
+  body.innerHTML = "";
+
+  const list = document.createElement("div");
+  list.className = "dday-modal-list";
+
+  calendarDdays.forEach((dday) => {
+    list.appendChild(createDdayRow(dday.date, dday.label));
+  });
+
+  body.appendChild(list);
+
+  const addBtn = document.createElement("button");
+  addBtn.className = "settings-add-bookmark-btn";
+  addBtn.textContent = "+ Add D-day";
+  addBtn.addEventListener("click", () => {
+    list.appendChild(createDdayRow("", ""));
+    const lastRow = list.lastChild;
+    lastRow.querySelector(".dday-modal-date").focus();
+  });
+  body.appendChild(addBtn);
+
+  document.getElementById("dday-overlay").classList.remove("hidden");
+}
+
+function createDdayRow(date, label) {
+  const row = document.createElement("div");
+  row.className = "todo-row";
+
+  const dateInput = document.createElement("input");
+  dateInput.type = "date";
+  dateInput.className = "todo-input dday-modal-date";
+  dateInput.value = date;
+
+  const labelInput = document.createElement("input");
+  labelInput.type = "text";
+  labelInput.className = "todo-input dday-modal-label";
+  labelInput.placeholder = "제목";
+  labelInput.value = label;
+  labelInput.style.flex = "1";
+
+  const deleteBtn = document.createElement("button");
+  deleteBtn.className = "settings-delete-btn";
+  deleteBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+  deleteBtn.addEventListener("click", () => row.remove());
+
+  row.appendChild(dateInput);
+  row.appendChild(labelInput);
+  row.appendChild(deleteBtn);
+  return row;
+}
+
+export function initCalendarModals(closeSettingsFn) {
+  // Todo Modal Actions
+  const closeTodos = () => document.getElementById("todos-overlay").classList.add("hidden");
+  const todosCloseBtn = document.getElementById("todos-close");
+  const todosCancelBtn = document.getElementById("todos-cancel");
+  if (todosCloseBtn) todosCloseBtn.addEventListener("click", closeTodos);
+  if (todosCancelBtn) todosCancelBtn.addEventListener("click", closeTodos);
+
+  const todosOverlay = document.getElementById("todos-overlay");
+  if (todosOverlay) todosOverlay.addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) closeTodos();
+  });
+
+  const todosSaveBtn = document.getElementById("todos-save");
+  if (todosSaveBtn) {
+    todosSaveBtn.addEventListener("click", async () => {
+      const body = document.getElementById("todos-body");
+      const rows = body.querySelectorAll(".todo-row");
+      const newTodos = [];
+      let hasAnyText = false;
+
+      rows.forEach(r => {
+        const chk = r.querySelector(".todo-checkbox").checked;
+        const txt = r.querySelector(".todo-input").value;
+        if (txt.trim() !== "" || chk) hasAnyText = true;
+        newTodos.push({ text: txt, checked: chk });
+      });
+
+      if (hasAnyText) {
+        calendarTodos[currentTodoDateStr] = newTodos;
+      } else {
+        delete calendarTodos[currentTodoDateStr];
+      }
+
+      try {
+        await fetch("/api/todos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ todos: calendarTodos, ddays: calendarDdays })
+        });
+
+        if (hasAnyText && currentTodoDayEl) {
+          currentTodoDayEl.classList.add("has-todo");
+        } else if (currentTodoDayEl) {
+          currentTodoDayEl.classList.remove("has-todo");
+        }
+      } catch(e) {
+        console.error("Failed to save todos", e);
+      }
+
+      closeTodos();
+    });
+  }
+
+  // D-day Modal Actions
+  const closeDday = () => document.getElementById("dday-overlay").classList.add("hidden");
+  const ddayCloseBtn = document.getElementById("dday-close");
+  const ddayCancelBtn = document.getElementById("dday-cancel");
+  if (ddayCloseBtn) ddayCloseBtn.addEventListener("click", closeDday);
+  if (ddayCancelBtn) ddayCancelBtn.addEventListener("click", closeDday);
+
+  const ddayOverlay = document.getElementById("dday-overlay");
+  if (ddayOverlay) ddayOverlay.addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) closeDday();
+  });
+
+  const ddaySaveBtn = document.getElementById("dday-save");
+  if (ddaySaveBtn) {
+    ddaySaveBtn.addEventListener("click", async () => {
+      const rows = document.querySelectorAll("#dday-body .todo-row");
+      const newDdays = [];
+      rows.forEach(row => {
+        const date = row.querySelector(".dday-modal-date").value;
+        const label = row.querySelector(".dday-modal-label").value.trim();
+        if (date && label) {
+          newDdays.push({ date, label });
+        }
+      });
+      calendarDdays = newDdays;
+
+      try {
+        await fetch("/api/todos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ todos: calendarTodos, ddays: calendarDdays })
+        });
+        if (calendarRenderFn) {
+          calendarRenderFn(calendarDisplayYear, calendarDisplayMonth);
+        }
+      } catch (e) {
+        console.error("Failed to save ddays", e);
+      }
+
+      closeDday();
+    });
+  }
+
+  // ESC key closes any open modal
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      const ddayOvl = document.getElementById("dday-overlay");
+      const settingsOverlay = document.getElementById("settings-overlay");
+      const todosOvl = document.getElementById("todos-overlay");
+      if (ddayOvl && !ddayOvl.classList.contains("hidden")) {
+        closeDday();
+      } else if (todosOvl && !todosOvl.classList.contains("hidden")) {
+        closeTodos();
+      } else if (settingsOverlay && !settingsOverlay.classList.contains("hidden")) {
+        if (closeSettingsFn) closeSettingsFn();
+      }
+    }
+  });
+}
