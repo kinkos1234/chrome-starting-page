@@ -134,14 +134,10 @@ function registerComadRoutes(req, res) {
                     return;
                 }
                 const items = [];
-                const titleRegex = /<(?:h[23]|a[^>]*href="([^"]*)"[^>]*)>([^<]+)<\//g;
+                const titleRegex = /<a[^>]*href="([^"]*)"[^>]*class="article-title"[^>]*>([^<]+)<\//g;
                 let match;
                 while ((match = titleRegex.exec(html)) !== null && items.length < 5) {
-                    const title = match[2].trim();
-                    const url = match[1] || '#';
-                    if (title.length > 5 && !title.includes('Digest') && !title.includes('digest')) {
-                        items.push({ title, url });
-                    }
+                    items.push({ title: match[2].trim(), url: match[1] || '#' });
                 }
                 res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
                 res.end(JSON.stringify({ items, date }));
