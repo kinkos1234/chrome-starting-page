@@ -986,22 +986,28 @@ body::-webkit-scrollbar {
 .widget-card {
   flex: 1;
   min-width: 0;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-left: 2px solid rgba(45, 212, 191, 0.3);
-  border-radius: 12px;
-  padding: 10px 14px;
-  backdrop-filter: blur(12px);
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--card-radius);
+  padding: 8px 12px;
+  backdrop-filter: blur(var(--blur-strength));
+  -webkit-backdrop-filter: blur(var(--blur-strength));
+  box-shadow: var(--glass-shadow);
 }
 
 .widget-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 4px;
 }
 
 .widget-title {
+  font-size: 0.8rem;
   font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
 }
 
 .widget-status {
@@ -1036,7 +1042,7 @@ body::-webkit-scrollbar {
 .widget-body {
   flex: 1;
   font-size: 0.85rem;
-  line-height: 1.6;
+  line-height: 1.4;
   color: rgba(255, 255, 255, 0.7);
 }
 
@@ -1044,8 +1050,8 @@ body::-webkit-scrollbar {
 .widget-skeleton {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 4px 0;
+  gap: 6px;
+  padding: 2px 0;
 }
 
 .skeleton-line {
@@ -1071,7 +1077,7 @@ body::-webkit-scrollbar {
 
 .widget-offline, .widget-error {
   text-align: center;
-  padding: 16px 0;
+  padding: 8px 0;
   opacity: 0.4;
   font-size: 0.8rem;
 }

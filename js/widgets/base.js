@@ -21,13 +21,13 @@ export class Widget {
 
   createElement() {
     const card = document.createElement('div');
-    card.className = 'card-common widget-card card-tall';
+    card.className = 'widget-card';
     card.id = `widget-${this.id}`;
     card.dataset.widgetId = this.id;
 
     // Header
     const header = document.createElement('div');
-    header.className = 'card-title widget-header';
+    header.className = 'widget-header';
 
     const titleSpan = document.createElement('span');
     titleSpan.className = 'widget-title';
