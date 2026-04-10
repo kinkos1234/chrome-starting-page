@@ -76,28 +76,48 @@ async function showBrainResults(query, inputEl) {
 
   const dropdown = document.createElement('div');
   dropdown.className = 'brain-results';
-  dropdown.innerHTML = '<div style="padding:8px;opacity:0.5;font-size:0.8rem;">Searching brain...</div>';
+
+  const searchingEl = document.createElement('div');
+  searchingEl.className = 'brain-results-status';
+  searchingEl.textContent = 'Searching brain...';
+  dropdown.appendChild(searchingEl);
+
   inputEl.parentElement.appendChild(dropdown);
+
+  const setStatus = (msg) => {
+    dropdown.innerHTML = '';
+    const el = document.createElement('div');
+    el.className = 'brain-results-status';
+    el.textContent = msg;
+    dropdown.appendChild(el);
+  };
 
   try {
     const res = await fetch(`/api/comad/brain/search?q=${encodeURIComponent(query)}`);
     const data = await res.json();
 
     if (data.status === 'offline') {
-      dropdown.innerHTML = '<div style="padding:8px;opacity:0.5;font-size:0.8rem;">Brain offline</div>';
+      setStatus('Brain offline');
     } else if (!data.results || data.results.length === 0) {
-      dropdown.innerHTML = '<div style="padding:8px;opacity:0.5;font-size:0.8rem;">No results</div>';
+      setStatus('No results');
     } else {
-      dropdown.innerHTML = data.results.map(r => {
-        const label = r.type ? `<span style="opacity:0.4;font-size:0.7rem;margin-left:6px;">${r.type}</span>` : '';
-        if (r.url) {
-          return `<a href="${r.url}" target="_self" class="brain-result-item">${r.name}${label}</a>`;
+      dropdown.innerHTML = '';
+      data.results.forEach(r => {
+        const el = document.createElement(r.url ? 'a' : 'div');
+        el.className = 'brain-result-item';
+        if (r.url) { el.href = r.url; el.target = '_self'; }
+        el.textContent = r.name;
+        if (r.type) {
+          const typeSpan = document.createElement('span');
+          typeSpan.className = 'brain-result-type';
+          typeSpan.textContent = r.type;
+          el.appendChild(typeSpan);
         }
-        return `<div class="brain-result-item">${r.name}${label}</div>`;
-      }).join('');
+        dropdown.appendChild(el);
+      });
     }
   } catch (e) {
-    dropdown.innerHTML = '<div style="padding:8px;opacity:0.5;font-size:0.8rem;">Brain offline</div>';
+    setStatus('Brain offline');
   }
 
   // Close on click outside

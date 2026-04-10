@@ -1110,6 +1110,63 @@ body::-webkit-scrollbar {
   border-bottom: none;
 }
 
+.brain-result-type {
+  opacity: 0.4;
+  font-size: 0.7rem;
+  margin-left: 6px;
+}
+
+.brain-results-status {
+  padding: 8px;
+  opacity: 0.5;
+  font-size: 0.8rem;
+}
+
+/* Brain Widget */
+.brain-stats {
+  color: rgba(45, 212, 191, 0.9);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.brain-recent {
+  margin-top: 4px;
+  opacity: 0.5;
+  font-size: 0.75rem;
+}
+
+/* Ear Widget */
+.ear-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ear-item {
+  color: rgba(255, 255, 255, 0.7);
+  text-decoration: none;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+
+.ear-item:hover {
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.ear-date {
+  margin-top: 4px;
+  opacity: 0.3;
+  font-size: 0.7rem;
+}
+
+.ear-empty {
+  opacity: 0.4;
+  font-size: 0.8rem;
+}
+
 /* ── Responsive Breakpoints ────────────────────────────────────────────── */
 
 @media (max-width: 1024px) {

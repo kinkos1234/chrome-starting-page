@@ -20,23 +20,17 @@ export function createBrainWidget() {
       const rels = (data.relationships || 0).toLocaleString();
       const recent = data.recent || [];
 
-      let recentHtml = '';
-      if (recent.length > 0) {
-        const items = recent.slice(0, 3).map(r =>
-          `<span style="opacity:0.6;font-size:0.75rem;">${r}</span>`
-        ).join(' · ');
-        recentHtml = `<div style="margin-top:4px;">${items}</div>`;
-      }
+      const statsEl = document.createElement('div');
+      statsEl.className = 'brain-stats';
+      statsEl.textContent = `${nodes} nodes · ${rels} rels`;
+      container.appendChild(statsEl);
 
-      container.innerHTML = `
-        <div style="display:flex;gap:16px;align-items:baseline;">
-          <span style="color:rgba(45,212,191,0.9);font-weight:600;font-size:0.9rem;">${nodes}</span>
-          <span style="opacity:0.4;font-size:0.75rem;">nodes</span>
-          <span style="color:rgba(45,212,191,0.7);font-weight:600;font-size:0.9rem;">${rels}</span>
-          <span style="opacity:0.4;font-size:0.75rem;">rels</span>
-        </div>
-        ${recentHtml}
-      `;
+      if (recent.length > 0) {
+        const recentEl = document.createElement('div');
+        recentEl.className = 'brain-recent';
+        recentEl.textContent = recent.slice(0, 3).map(r => (r && r.name) ? r.name : r).join(' · ');
+        container.appendChild(recentEl);
+      }
     }
   });
 }

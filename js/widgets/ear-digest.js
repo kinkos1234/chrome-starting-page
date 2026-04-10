@@ -17,20 +17,32 @@ export function createEarWidget() {
     },
     render: (container, data) => {
       if (!data.items || data.items.length === 0) {
-        container.innerHTML = '<span style="opacity:0.4;font-size:0.8rem;">No digest today</span>';
+        const empty = document.createElement('div');
+        empty.className = 'ear-empty';
+        empty.textContent = 'No recent digest';
+        container.appendChild(empty);
         return;
       }
 
-      const items = data.items.slice(0, 3).map(item =>
-        `<a href="${item.url || '#'}" target="_self" style="color:rgba(255,255,255,0.7);text-decoration:none;font-size:0.8rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.title}</a>`
-      ).join('');
+      const listEl = document.createElement('div');
+      listEl.className = 'ear-list';
+      data.items.slice(0, 3).forEach(item => {
+        const a = document.createElement('a');
+        a.href = item.url || '#';
+        a.target = '_self';
+        a.className = 'ear-item';
+        a.textContent = item.title;
+        listEl.appendChild(a);
+      });
+      container.appendChild(listEl);
 
-      container.innerHTML = `
-        <div style="display:flex;flex-direction:column;gap:2px;">
-          ${items}
-        </div>
-        <div style="margin-top:4px;opacity:0.3;font-size:0.7rem;">${data.date || ''}</div>
-      `;
+      if (data.date) {
+        const dateEl = document.createElement('div');
+        dateEl.className = 'ear-date';
+        const daysAgo = Math.floor((Date.now() - new Date(data.date).getTime()) / 86400000);
+        dateEl.textContent = daysAgo === 0 ? 'Today' : daysAgo === 1 ? 'Yesterday' : `${daysAgo}d ago`;
+        container.appendChild(dateEl);
+      }
     }
   });
 }
