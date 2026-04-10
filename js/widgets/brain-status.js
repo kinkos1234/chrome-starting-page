@@ -26,10 +26,15 @@ export function createBrainWidget() {
       container.appendChild(statsEl);
 
       if (recent.length > 0) {
-        const recentEl = document.createElement('div');
-        recentEl.className = 'brain-recent';
-        recentEl.textContent = recent.slice(0, 3).map(r => (r && r.name) ? r.name : r).join(' · ');
-        container.appendChild(recentEl);
+        const listEl = document.createElement('div');
+        listEl.className = 'brain-recent-list';
+        recent.slice(0, 5).forEach(r => {
+          const item = document.createElement('div');
+          item.className = 'brain-recent-item';
+          item.textContent = (r && r.name) ? r.name : r;
+          listEl.appendChild(item);
+        });
+        container.appendChild(listEl);
       }
     }
   });

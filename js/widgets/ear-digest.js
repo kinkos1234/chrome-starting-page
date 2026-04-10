@@ -26,7 +26,7 @@ export function createEarWidget() {
 
       const listEl = document.createElement('div');
       listEl.className = 'ear-list';
-      data.items.slice(0, 3).forEach(item => {
+      data.items.slice(0, 5).forEach(item => {
         const a = document.createElement('a');
         a.href = item.url || '#';
         a.target = '_self';

@@ -160,8 +160,8 @@ body::-webkit-scrollbar { width: 0; background: transparent; }
 .widget-column {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px;
+  gap: 6px;
+  padding: 8px;
 }
 
 .widget-column .widget-card {
@@ -227,6 +227,8 @@ body::-webkit-scrollbar { width: 0; background: transparent; }
 /* Widget content classes */
 .brain-stats { color: rgba(52, 211, 153, 0.9); font-weight: 600; font-size: 0.82rem; }
 .brain-recent { margin-top: 2px; opacity: 0.4; font-size: 0.7rem; }
+.brain-recent-list { margin-top: 4px; display: flex; flex-direction: column; gap: 1px; }
+.brain-recent-item { font-size: 0.72rem; opacity: 0.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ear-list { display: flex; flex-direction: column; gap: 1px; }
 .ear-item { color: rgba(255, 255, 255, 0.6); text-decoration: none; font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .ear-item:hover { color: rgba(255, 255, 255, 0.9); }
@@ -297,6 +299,7 @@ body::-webkit-scrollbar { width: 0; background: transparent; }
   border-color: rgba(255, 255, 255, 0.12);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
   transform: translateY(-2px);
+  z-index: 5;
 }
 
 .card-tall {
