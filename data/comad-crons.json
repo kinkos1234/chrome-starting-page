@@ -7,7 +7,7 @@
       "label": "ear-ingest",
       "time": "07:00",
       "weekday": "daily",
-      "role": "Discord/SNS 아카이브 → Brain 인제스트",
+      "role": "전날 아카이브 → /search 파이프라인 (일일 배치)",
       "check": { "type": "file_mtime_on_date", "file": "brain/data/ear-to-search.jsonl" }
     },
     {
