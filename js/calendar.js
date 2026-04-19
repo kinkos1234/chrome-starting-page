@@ -1,4 +1,4 @@
-// calendar.js — Calendar + Todos + D-day module
+// calendar.js — Calendar + Todos + D-day + Comad Cron module
 
 let calendarTodos = {};
 let calendarDdays = [];
@@ -8,6 +8,39 @@ let calendarDisplayYear, calendarDisplayMonth;
 // Global modal state
 let currentTodoDateStr = "";
 let currentTodoDayEl = null;
+
+// Comad cron status cache: { "YYYY-MM-DD": { crons: [...], fetchedAt: ms } }
+const cronStatusCache = {};
+const CRON_CACHE_TTL_MS = 60 * 1000; // 1 minute
+
+async function fetchCronStatus(dateStr) {
+  const cached = cronStatusCache[dateStr];
+  if (cached && Date.now() - cached.fetchedAt < CRON_CACHE_TTL_MS) {
+    return cached.data;
+  }
+  try {
+    const res = await fetch(`/api/comad/cron/status?date=${dateStr}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    cronStatusCache[dateStr] = { data, fetchedAt: Date.now() };
+    return data;
+  } catch (e) {
+    return null;
+  }
+}
+
+function summarizeCronDay(cronStatus) {
+  if (!cronStatus || !cronStatus.crons) return null;
+  const scheduled = cronStatus.crons.filter(c => c.status !== 'not_scheduled' && c.status !== 'future');
+  if (scheduled.length === 0) return null;
+  const errors = scheduled.filter(c => c.status === 'error' || c.status === 'missing').length;
+  const successes = scheduled.filter(c => c.status === 'success').length;
+  const pending = scheduled.filter(c => c.status === 'pending').length;
+  if (errors > 0) return 'cron-failed';
+  if (pending > 0 && successes + errors === 0) return 'cron-pending';
+  if (successes === scheduled.length) return 'cron-success';
+  return 'cron-partial';
+}
 
 export function getCalendarState() {
   return { calendarTodos, calendarDdays };
@@ -139,6 +172,7 @@ export function createCalendarElement() {
 
     const padZero = (n) => n < 10 ? '0' + n : n;
 
+    const cellsByDate = {};
     for (let i = 1; i <= daysInMonth; i++) {
       const dayEl = document.createElement("div");
       dayEl.className = "calendar-cell";
@@ -149,6 +183,8 @@ export function createCalendarElement() {
       }
 
       const dateString = `${year}-${padZero(month + 1)}-${padZero(i)}`;
+      dayEl.dataset.date = dateString;
+      cellsByDate[dateString] = dayEl;
 
       if (calendarTodos[dateString]) {
          const hasTodoItems = calendarTodos[dateString].some(t => t.text.trim() !== "" || t.checked);
@@ -165,6 +201,20 @@ export function createCalendarElement() {
     }
 
     cal.appendChild(grid);
+
+    // Async: fetch cron status for past + today + prev day and mark cells.
+    // Skip future dates.
+    const todayStr = `${now.getFullYear()}-${padZero(now.getMonth() + 1)}-${padZero(now.getDate())}`;
+    Object.entries(cellsByDate).forEach(([dateStr, cell]) => {
+      if (dateStr > todayStr) return;
+      fetchCronStatus(dateStr).then((status) => {
+        const summary = summarizeCronDay(status);
+        if (!summary) return;
+        // Remove any previous cron class before applying
+        cell.classList.remove('cron-success', 'cron-failed', 'cron-pending', 'cron-partial');
+        cell.classList.add(summary);
+      });
+    });
 
     // D-day list below calendar
     if (calendarDdays.length > 0) {
@@ -221,6 +271,29 @@ function openTodosModal(year, month, day, dayEl, dateString) {
   const body = document.getElementById("todos-body");
   body.innerHTML = "";
 
+  // 1) Comad Cron section (auto-populated, readonly)
+  const cronSection = document.createElement("div");
+  cronSection.className = "cron-section";
+  cronSection.innerHTML = '<div class="cron-section-title">Comad Cron <span class="cron-section-hint">(auto)</span></div><div class="cron-section-body"><em class="cron-loading">loading…</em></div>';
+  body.appendChild(cronSection);
+
+  fetchCronStatus(dateString).then((status) => {
+    renderCronSection(cronSection, status);
+    // Keep cell indicator in sync
+    if (dayEl) {
+      const summary = summarizeCronDay(status);
+      dayEl.classList.remove('cron-success', 'cron-failed', 'cron-pending', 'cron-partial');
+      if (summary) dayEl.classList.add(summary);
+    }
+  });
+
+  // 2) Personal todos section (5 fixed slots)
+  const personalHeader = document.createElement("div");
+  personalHeader.className = "cron-section-title";
+  personalHeader.style.marginTop = "12px";
+  personalHeader.textContent = "Personal";
+  body.appendChild(personalHeader);
+
   const savedTodos = calendarTodos[dateString] || [];
   for (let i = 0; i < 5; i++) {
     const itemData = savedTodos[i] || { text: "", checked: false };
@@ -250,6 +323,45 @@ function openTodosModal(year, month, day, dayEl, dateString) {
   }
 
   document.getElementById("todos-overlay").classList.remove("hidden");
+}
+
+function renderCronSection(sectionEl, status) {
+  const bodyEl = sectionEl.querySelector(".cron-section-body");
+  bodyEl.innerHTML = "";
+  if (!status || !status.crons || status.crons.length === 0) {
+    bodyEl.innerHTML = '<em class="cron-empty">no cron data</em>';
+    return;
+  }
+  const scheduled = status.crons.filter(c => c.status !== 'not_scheduled' && c.status !== 'future');
+  if (scheduled.length === 0) {
+    bodyEl.innerHTML = '<em class="cron-empty">no crons scheduled</em>';
+    return;
+  }
+  scheduled
+    .slice()
+    .sort((a, b) => a.time.localeCompare(b.time))
+    .forEach(cron => {
+      const row = document.createElement("div");
+      row.className = `cron-row cron-status-${cron.status}`;
+      row.innerHTML = `
+        <span class="cron-icon">${iconForStatus(cron.status)}</span>
+        <span class="cron-time">${cron.time}</span>
+        <span class="cron-label">${cron.label}</span>
+        <span class="cron-role">${cron.role || ''}</span>
+      `;
+      row.title = `${cron.label} — ${cron.status}`;
+      bodyEl.appendChild(row);
+    });
+}
+
+function iconForStatus(status) {
+  switch (status) {
+    case 'success': return '✓';
+    case 'error':
+    case 'missing': return '✗';
+    case 'pending': return '⏳';
+    default: return '·';
+  }
 }
 
 function openDdayModal() {

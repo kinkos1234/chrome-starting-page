@@ -480,6 +480,39 @@ body::-webkit-scrollbar { width: 0; background: transparent; }
 .todo-input { flex: 1; background: transparent; border: none; color: var(--text-primary); font-family: var(--font-sans); font-size: 0.85rem; outline: none; }
 .todo-input:disabled { color: var(--text-muted); text-decoration: line-through; }
 
+/* ── Comad Cron section (inside todos modal) ───────────────────────── */
+.cron-section { margin-bottom: 12px; padding: 8px 10px; background: rgba(0, 0, 0, 0.18); border: 1px solid rgba(255, 255, 255, 0.04); border-radius: 7px; }
+.cron-section-title { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.55; margin-bottom: 6px; }
+.cron-section-hint { font-size: 0.6rem; opacity: 0.4; text-transform: none; letter-spacing: 0; margin-left: 4px; }
+.cron-section-body { display: flex; flex-direction: column; gap: 3px; }
+.cron-empty, .cron-loading { font-size: 0.75rem; opacity: 0.5; font-style: italic; }
+
+.cron-row { display: grid; grid-template-columns: 16px 44px 1fr auto; gap: 8px; align-items: center; font-size: 0.78rem; padding: 3px 4px; border-radius: 4px; }
+.cron-icon { text-align: center; font-weight: 600; font-size: 0.85rem; }
+.cron-time { font-family: var(--font-mono, monospace); opacity: 0.6; font-size: 0.72rem; }
+.cron-label { color: var(--text-primary); font-weight: 500; }
+.cron-role { opacity: 0.45; font-size: 0.7rem; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+
+.cron-row.cron-status-success .cron-icon { color: rgba(130, 230, 180, 0.9); }
+.cron-row.cron-status-error .cron-icon { color: rgba(255, 120, 120, 0.9); }
+.cron-row.cron-status-missing .cron-icon { color: rgba(255, 120, 120, 0.9); }
+.cron-row.cron-status-pending .cron-icon { color: rgba(255, 200, 100, 0.9); }
+.cron-row.cron-status-error, .cron-row.cron-status-missing { background: rgba(255, 120, 120, 0.06); }
+.cron-row.cron-status-pending { background: rgba(255, 200, 100, 0.04); }
+
+/* ── Calendar cell cron indicators (right-bottom dot) ──────────────── */
+.calendar-cell.cron-success::before,
+.calendar-cell.cron-failed::before,
+.calendar-cell.cron-pending::before,
+.calendar-cell.cron-partial::before {
+  content: ""; position: absolute; bottom: 2px; right: 2px;
+  width: 4px; height: 4px; border-radius: 50%;
+}
+.calendar-cell.cron-success::before { background: rgba(130, 230, 180, 0.9); }
+.calendar-cell.cron-failed::before { background: rgba(255, 120, 120, 0.9); }
+.calendar-cell.cron-pending::before { background: rgba(255, 200, 100, 0.9); }
+.calendar-cell.cron-partial::before { background: rgba(255, 200, 100, 0.7); }
+
 /* ── Animations ────────────────────────────────────────────────────── */
 .animate-rise {
   animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;

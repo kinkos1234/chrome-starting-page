@@ -1,4 +1,4 @@
-// plugins/comad.js — Comad-specific API routes (Neo4j brain + Ear digest)
+// plugins/comad.js — Comad-specific API routes (Neo4j brain + Ear digest + cron status)
 //
 // This file is optional. server.js will load it with try/catch and skip silently
 // if it does not exist or if any required service is unavailable.
@@ -13,6 +13,11 @@ const path = require('path');
 const NEO4J_HTTP_PORT = 7475;
 const NEO4J_PASSWORD = process.env.NEO4J_PASSWORD || 'knowledge2026';
 const NEO4J_AUTH = 'Basic ' + Buffer.from('neo4j:' + NEO4J_PASSWORD).toString('base64');
+
+// Cron catalog — mirrors comad-world/docs/cron-catalog.md
+const CRON_CATALOG_PATH = path.join(__dirname, '..', 'data', 'comad-crons.json');
+const COMAD_WORLD_ROOT = path.join(__dirname, '..', '..', 'comad-world');
+const LOG_TAIL_BYTES = 1024 * 200; // read last 200KB of log files for grep
 
 function neo4jRequest(options, body, onSuccess, onOffline) {
     const req = http.request({
@@ -146,8 +151,158 @@ function registerComadRoutes(req, res) {
         return true;
     }
 
+    // /api/comad/cron/status?date=YYYY-MM-DD — Per-cron execution status
+    if (req.url?.startsWith('/api/comad/cron/status') && req.method === 'GET') {
+        const urlObj = new URL(req.url, 'http://localhost');
+        const dateStr = urlObj.searchParams.get('date') || todayStr();
+
+        let catalog;
+        try {
+            catalog = JSON.parse(fs.readFileSync(CRON_CATALOG_PATH, 'utf8'));
+        } catch (e) {
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: 'catalog_unreadable', detail: e.message }));
+            return true;
+        }
+
+        const weekday = new Date(dateStr + 'T00:00:00').getDay(); // 0=Sun, 1=Mon, ...
+        const now = new Date();
+        const isToday = dateStr === todayStr();
+        const isFuture = new Date(dateStr + 'T23:59:59') > now && !isToday;
+
+        const results = [];
+        let remaining = catalog.crons.length;
+        if (remaining === 0) {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ date: dateStr, weekday, crons: [] }));
+            return true;
+        }
+
+        catalog.crons.forEach((cron, idx) => {
+            const scheduled = cron.weekday === 'daily' || (cron.weekday === 'monday' && weekday === 1);
+            if (!scheduled) {
+                results[idx] = { ...cron, status: 'not_scheduled' };
+                if (--remaining === 0) send();
+                return;
+            }
+            if (isFuture) {
+                results[idx] = { ...cron, status: 'future' };
+                if (--remaining === 0) send();
+                return;
+            }
+            // Today: if current time is before scheduled time → pending
+            if (isToday) {
+                const [h, m] = cron.time.split(':').map(Number);
+                const scheduledAt = new Date();
+                scheduledAt.setHours(h, m, 0, 0);
+                if (now < scheduledAt) {
+                    results[idx] = { ...cron, status: 'pending' };
+                    if (--remaining === 0) send();
+                    return;
+                }
+            }
+            // Past scheduled time (or past date) — check evidence
+            checkCronEvidence(cron, dateStr, (status) => {
+                results[idx] = { ...cron, status };
+                if (--remaining === 0) send();
+            });
+        });
+
+        function send() {
+            res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+            res.end(JSON.stringify({ date: dateStr, weekday, crons: results }));
+        }
+        return true;
+    }
+
     // Route not handled by this plugin
     return false;
+}
+
+// ── Cron status helpers ──
+
+function todayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+}
+
+function prevDayStr(dateStr) {
+    const d = new Date(dateStr + 'T00:00:00');
+    d.setDate(d.getDate() - 1);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+}
+
+function checkCronEvidence(cron, dateStr, callback) {
+    const check = cron.check;
+
+    if (check.type === 'file') {
+        const filePath = path.join(COMAD_WORLD_ROOT, check.file.replace('{DATE}', dateStr));
+        fs.stat(filePath, (err) => callback(err ? 'missing' : 'success'));
+        return;
+    }
+
+    if (check.type === 'file_prev_day') {
+        const filePath = path.join(COMAD_WORLD_ROOT, check.file.replace('{PREV}', prevDayStr(dateStr)));
+        fs.stat(filePath, (err) => callback(err ? 'missing' : 'success'));
+        return;
+    }
+
+    if (check.type === 'log_grep') {
+        const logPath = path.join(COMAD_WORLD_ROOT, check.log);
+        const pattern = check.pattern.replace('{DATE}', dateStr);
+        grepLogTail(logPath, pattern, dateStr, callback);
+        return;
+    }
+
+    if (check.type === 'file_mtime_on_date') {
+        const filePath = path.join(COMAD_WORLD_ROOT, check.file);
+        fs.stat(filePath, (err, stat) => {
+            if (err) return callback('missing');
+            const mtimeDate = stat.mtime.toISOString().slice(0, 10);
+            const userTargetDate = new Date(dateStr + 'T00:00:00').toISOString().slice(0, 10);
+            // Compare in local timezone instead to avoid TZ skew
+            const localMtime = localDateStr(stat.mtime);
+            callback(localMtime === dateStr ? 'success' : 'missing');
+        });
+        return;
+    }
+
+    callback('unknown');
+}
+
+function localDateStr(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+}
+
+// Read last LOG_TAIL_BYTES of a log file and search for `pattern`.
+// Status: success (pattern + no ERROR nearby), error (pattern + ERROR nearby), missing (no pattern).
+function grepLogTail(logPath, pattern, dateStr, callback) {
+    fs.stat(logPath, (statErr, stat) => {
+        if (statErr) return callback('missing');
+        const start = Math.max(0, stat.size - LOG_TAIL_BYTES);
+        const stream = fs.createReadStream(logPath, { start, encoding: 'utf8' });
+        let data = '';
+        stream.on('data', (chunk) => { data += chunk; });
+        stream.on('error', () => callback('missing'));
+        stream.on('end', () => {
+            const idx = data.indexOf(pattern);
+            if (idx === -1) return callback('missing');
+            const window = data.substring(idx, idx + 4000);
+            // Note: ✗ (U+2717) is used by shell scripts for "no results" success path,
+            // so it's not treated as an error.
+            const hasError = /\bERROR\b|\bFATAL\b|\[ERR\]|Traceback/i.test(window);
+            callback(hasError ? 'error' : 'success');
+        });
+    });
 }
 
 module.exports = { registerComadRoutes };

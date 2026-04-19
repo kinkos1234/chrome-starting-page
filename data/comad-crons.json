@@ -1,0 +1,77 @@
+{
+  "generated_at": "2026-04-19",
+  "source": "comad-world/docs/cron-catalog.md",
+  "comad_world_root_from_server": "../../comad-world",
+  "crons": [
+    {
+      "label": "ear-ingest",
+      "time": "07:00",
+      "weekday": "daily",
+      "role": "Discord/SNS 아카이브 → Brain 인제스트",
+      "check": { "type": "file_mtime_on_date", "file": "brain/data/ear-to-search.jsonl" }
+    },
+    {
+      "label": "ear-digest",
+      "time": "08:00",
+      "weekday": "daily",
+      "role": "전날 아카이브 기반 digest 생성",
+      "check": { "type": "file_prev_day", "file": "ear/digests/{PREV}-digest.html" }
+    },
+    {
+      "label": "crawl-arxiv",
+      "time": "09:00",
+      "weekday": "daily",
+      "role": "arXiv 논문 크롤링",
+      "check": { "type": "log_grep", "log": "brain/crawl.log", "pattern": "[{DATE}] Crawling arXiv" }
+    },
+    {
+      "label": "ingest-geeknews",
+      "time": "09:30",
+      "weekday": "daily",
+      "role": "GeekNews 증분 인제스트",
+      "check": { "type": "log_grep", "log": "brain/crawl.log", "pattern": "geeknews" }
+    },
+    {
+      "label": "crawl-blogs",
+      "time": "10:00",
+      "weekday": "daily",
+      "role": "HN + RSS 기술 블로그",
+      "check": { "type": "log_grep", "log": "brain/crawl.log", "pattern": "[{DATE}] Crawling HN" }
+    },
+    {
+      "label": "crawl-github",
+      "time": "11:00",
+      "weekday": "monday",
+      "role": "GitHub trending",
+      "check": { "type": "log_grep", "log": "brain/crawl.log", "pattern": "[{DATE}] Crawling GitHub" }
+    },
+    {
+      "label": "monitor-upstream",
+      "time": "11:30",
+      "weekday": "monday",
+      "role": "upstream release/tag 추적",
+      "check": { "type": "log_grep", "log": "brain/upstream-monitor.log", "pattern": "[{DATE}]" }
+    },
+    {
+      "label": "search-weekly",
+      "time": "12:00",
+      "weekday": "monday",
+      "role": "주간 레퍼런스 검색",
+      "check": { "type": "log_grep", "log": "brain/search-weekly.log", "pattern": "[{DATE}] Weekly /search" }
+    },
+    {
+      "label": "evolution-loop",
+      "time": "12:30",
+      "weekday": "monday",
+      "role": "자기 진화 루프",
+      "check": { "type": "log_grep", "log": "brain/evolution-loop.log", "pattern": "[{DATE}] Evolution loop starting" }
+    },
+    {
+      "label": "run-benchmark",
+      "time": "13:00",
+      "weekday": "monday",
+      "role": "GraphRAG 벤치마크",
+      "check": { "type": "file", "file": "data/benchmark-{DATE}.json" }
+    }
+  ]
+}
