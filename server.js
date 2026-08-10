@@ -216,7 +216,7 @@ const server = http.createServer((req, res) => {
     // Static File Serving
     let filePath = path.join(__dirname, req.url);
     const resolved = path.resolve(filePath);
-    if (!resolved.startsWith(__dirname)) {
+    if (resolved !== __dirname && !resolved.startsWith(__dirname + path.sep)) {
         res.writeHead(403, { 'Content-Type': 'text/html' });
         res.end('<h1>403 Forbidden</h1>', 'utf-8');
         return;
@@ -250,6 +250,7 @@ const server = http.createServer((req, res) => {
     });
 });
 
-server.listen(PORT, () => {
+// 개인 북마크·메모·메모리 데이터를 서빙하므로 루프백 전용 — LAN 노출 금지
+server.listen(PORT, '127.0.0.1', () => {
     console.log(`Server running at http://localhost:${PORT}/`);
 });

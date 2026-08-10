@@ -153,12 +153,20 @@ export async function initDashboard() {
       }
     });
 
-    // 3. Render single Notepad
-    const notepad = createNotepadElement(1, savedNotes[0] || "");
-    notepad.classList.add("card-tall");
-    notepad.style.animationDelay = `${animIndex * 50}ms`;
-    bottomSection.appendChild(notepad);
-    animIndex++;
+    // 3. Render Projects card (notepad retired 2026-08-10 — unused)
+    try {
+      const { createProjectsWidget } = await import('./widgets/projects.js');
+      const projWidget = createProjectsWidget();
+      const projCard = document.createElement('div');
+      projCard.className = 'card-common card-tall widget-column projects-card';
+      projCard.style.animationDelay = `${animIndex * 50}ms`;
+      projCard.appendChild(projWidget.createElement());
+      projWidget.load().then(() => projWidget.startAutoRefresh()).catch(() => {});
+      bottomSection.appendChild(projCard);
+      animIndex++;
+    } catch (e) {
+      // Widget system unavailable — slot stays empty
+    }
 
     // 4. Render Calendar Widget
     const calendar = createCalendarElement();

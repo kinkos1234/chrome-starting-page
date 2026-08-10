@@ -215,8 +215,56 @@ function registerComadRoutes(req, res) {
         return true;
     }
 
+    // /api/comad/projects — Project list from Claude memory (SoT: memory/project_*.md frontmatter)
+    if (req.url === '/api/comad/projects' && req.method === 'GET') {
+        fs.readdir(MEMORY_DIR, (err, files) => {
+            if (err) {
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ status: 'offline' }));
+                return;
+            }
+            const projects = files
+                .filter(f => f.startsWith('project_') && f.endsWith('.md'))
+                .map(f => parseProjectMemory(path.join(MEMORY_DIR, f), f))
+                .filter(Boolean);
+            const order = { live: 0, active: 1, ongoing: 2, paused: 3, done: 4 };
+            projects.sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || b.mtime - a.mtime);
+            res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+            res.end(JSON.stringify({ projects }));
+        });
+        return true;
+    }
+
     // Route not handled by this plugin
     return false;
+}
+
+// ── Project list helpers ──
+
+const MEMORY_DIR = path.join(
+    process.env.HOME || '',
+    '.claude', 'projects', '-Users-jhkim--claude', 'memory'
+);
+
+function parseProjectMemory(fullPath, filename) {
+    try {
+        const text = fs.readFileSync(fullPath, 'utf8');
+        const stat = fs.statSync(fullPath);
+        const fm = text.match(/^---\n([\s\S]*?)\n---/);
+        const head = fm ? fm[1] : '';
+        const desc = head.match(/^description:\s*"?(.*?)"?\s*$/m);
+        const status = head.match(/^\s*status:\s*(\S+)/m);
+        const url = head.match(/^\s*url:\s*(\S+)/m);
+        return {
+            id: filename.replace(/^project_/, '').replace(/\.md$/, ''),
+            description: desc ? desc[1] : '',
+            status: status ? status[1] : 'unknown',
+            url: url ? url[1] : null,
+            mtime: stat.mtimeMs
+        };
+    } catch (e) {
+        return null;
+    }
 }
 
 // ── Cron status helpers ──
